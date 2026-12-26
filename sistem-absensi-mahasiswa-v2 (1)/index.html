@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIA-Absensi | Sistem Informasi Absensi Mahasiswa</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .sidebar-link.active { background: linear-gradient(90deg, #2563eb 0%, #1d4ed8 100%); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.25); }
+    .fade-in { animation: fadeIn .2s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-2 no-print"></div>
+
+  <!-- MODAL -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4 no-print">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto fade-in">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white z-10">
+        <h3 id="modal-title" class="text-lg font-semibold text-slate-800">Modal</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6"></div>
+    </div>
+  </div>
+
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden fade-in">
+      <div class="p-8">
+        <div class="text-center mb-6">
+          <div id="login-logo-wrap" class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl shadow-lg shadow-blue-600/30 overflow-hidden">
+            <i class="fa-solid fa-graduation-cap"></i>
+          </div>
+          <h1 id="login-uni-name" class="text-xl font-bold text-slate-800">Universitas Nusantara</h1>
+          <p class="text-sm text-slate-500 mt-1">Sistem Informasi Absensi Mahasiswa</p>
+        </div>
+
+        <div id="login-error" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span id="login-error-text">Username atau password salah.</span>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Username atau Email</label>
+            <div class="relative">
+              <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input id="login-username" type="text" required placeholder="admin / dosen / mahasiswa"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input id="login-password" type="password" required placeholder="••••••••"
+                class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm" />
+              <button type="button" onclick="toggleLoginPassword()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <i id="login-eye-icon" class="fa-regular fa-eye"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-600/25 transition">
+            <i class="fa-solid fa-right-to-bracket mr-2"></i>Masuk ke Sistem
+          </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-slate-100">
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5 text-center">Akun Demo (Klik untuk Auto-Fill)</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="fillDemo('admin','admin123')" class="p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-left transition">
+              <div class="text-xs font-bold text-blue-700">Admin</div>
+              <div class="text-[11px] text-slate-500">admin / admin123</div>
+            </button>
+            <button type="button" onclick="fillDemo('dosen','dosen123')" class="p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-left transition">
+              <div class="text-xs font-bold text-emerald-700">Dosen</div>
+              <div class="text-[11px] text-slate-500">dosen / dosen123</div>
+            </button>
+            <button type="button" onclick="fillDemo('mahasiswa','mhs123')" class="p-2.5 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 text-left transition">
+              <div class="text-xs font-bold text-amber-700">Mahasiswa</div>
+              <div class="text-[11px] text-slate-500">mahasiswa / mhs123</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="app-view" class="hidden min-h-screen flex">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-30 w-64 bg-slate-900 text-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 no-print">
+      <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-800">
+        <div id="sidebar-logo-wrap" class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 overflow-hidden">
+          <i class="fa-solid fa-graduation-cap"></i>
+        </div>
+        <div class="min-w-0">
+          <div id="sidebar-uni-name" class="text-sm font-bold text-white truncate">Universitas Nusantara</div>
+          <div class="text-[11px] text-slate-400">SIA-Absensi Web</div>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto p-3 space-y-1 text-sm"></nav>
+
+      <div class="p-3 border-t border-slate-800">
+        <button onclick="handleLogout()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-red-400 hover:bg-red-500/10 hover:text-red-300 transition text-sm font-medium">
+          <i class="fa-solid fa-right-from-bracket w-5 text-center"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MOBILE OVERLAY -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-20 hidden lg:hidden no-print"></div>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-16 bg-white border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between sticky top-0 z-10 no-print">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div>
+            <h2 id="page-title" class="text-base lg:text-lg font-bold text-slate-800">Dashboard</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block">Tahun Akademik 2025/2026 - Semester Genap</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="role-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">Admin</span>
+          <div class="flex items-center gap-2.5 pl-3 border-l border-slate-200">
+            <div id="user-avatar" class="w-9 h-9 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center">A</div>
+            <div class="hidden sm:block text-right">
+              <div id="user-name-display" class="text-sm font-semibold text-slate-800 leading-tight">Administrator</div>
+              <div id="user-email-display" class="text-[11px] text-slate-500">admin@univ.ac.id</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="main-content" class="flex-1 p-4 lg:p-6 overflow-x-hidden"></main>
+    </div>
+  </div>
+
+<script>
+// ==================== DEFAULT SEED DATA ====================
+const STORAGE_KEY = 'sia_absensi_db_v1';
+const SESSION_KEY = 'sia_absensi_session_v1';
+
+const defaultDB = {
+  settings: {
+    uniName: 'Universitas Nusantara',
+    uniLogo: '',
+    uniAddress: 'Jl. Pendidikan No. 45, Bandung, Jawa Barat',
+    uniEmail: 'info@univ-nusantara.ac.id',
+    uniPhone: '(022) 7654321',
+    academicYear: '2025/2026',
+    semester: 'Genap'
+  },
+  users: [
+    { id: 1, name: 'Administrator Sistem', username: 'admin', email: 'admin@univ.ac.id', password: 'admin123', role: 'Admin', status: 'Aktif' },
+    { id: 2, name: 'Dr. Hendra Wijaya, M.Kom', username: 'dosen', email: 'hendra@univ.ac.id', password: 'dosen123', role: 'Dosen', status: 'Aktif', refId: 1 },
+    { id: 3, name: 'Andi Pratama', username: 'mahasiswa', email: 'andi@univ.ac.id', password: 'mhs123', role: 'Mahasiswa', status: 'Aktif', refNim: '2301001' }
+  ],
+  classes: [
+    { id: 1, kode: 'TI-4A', nama: 'Teknik Informatika 4A', prodi: 'Teknik Informatika', semester: 4, wali: 'Dr. Hendra Wijaya, M.Kom', kapasitas: 40 },
+    { id: 2, kode: 'TI-4B', nama: 'Teknik Informatika 4B', prodi: 'Teknik Informatika', semester: 4, wali: 'Siti Rahmawati, M.T', kapasitas: 40 },
+    { id: 3, kode: 'SI-2A', nama: 'Sistem Informasi 2A', prodi: 'Sistem Informasi', semester: 2, wali: 'Budi Santoso, M.Cs', kapasitas: 35 }
+  ],
+  lecturers: [
+    { id: 1, nidn: '0412058501', nama: 'Dr. Hendra Wijaya, M.Kom', fakultas: 'Fakultas Ilmu Komputer', prodi: 'Teknik Informatika', email: 'hendra@univ.ac.id', status: 'Aktif' },
+    { id: 2, nidn: '0423088802', nama: 'Siti Rahmawati, M.T', fakultas: 'Fakultas Ilmu Komputer', prodi: 'Teknik Informatika', email: 'siti@univ.ac.id', status: 'Aktif' },
+    { id: 3, nidn: '0409119003', nama: 'Budi Santoso, M.Cs', fakultas: 'Fakultas Ilmu Komputer', prodi: 'Sistem Informasi', email: 'budi.dosen@univ.ac.id', status: 'Aktif' }
+  ],
+  students: [
+    { id: 1, nim: '2301001', nama: 'Andi Pratama', fakultas: 'Fakultas Ilmu Komputer', prodi: 'Teknik Informatika', kelas: 'TI-4A', semester: 4, status: 'Aktif' },
+    { id: 2, nim: '2301002', nama: 'Budi Setiawan', fakultas: 'Fakultas Ilmu Komputer', prodi: 'Teknik Informatika', kelas: 'TI-4A', semester: 4, status: 'Aktif' },
+    { id: 3, nim: '2301003', nama: 'Citra Lestari', fakultas: 'Fakultas Ilmu Komputer', prodi: 'Teknik Informatika', kelas: 'TI-4A', semester: 4, status: 'Aktif' },
+    { id: 4, nim: '2301004', nama: 'Dinda Permata', fakultas: 'Fakultas Ilmu Komputer', prodi: 'Teknik Informatika', kelas: 'TI-4A', semester: 4, status: 'Aktif' },
+    { id: 5, nim: '2301005', nama: 'Eko Nugroho', fakultas: 'Fakultas Ilmu Komputer', prodi: 'Teknik Informatika', kelas: 'TI-4B', semester: 4, status: 'Aktif' },
+    { id: 6, nim: '2301006', nama: 'Fitri Handayani', fakultas: 'Fakultas Ilmu Komputer', prodi: 'Sistem Informasi', kelas: 'SI-2A', semester: 2, status: 'Aktif' }
+  ],
+  courses: [
+    { id: 1, kode: 'IF401', nama: 'Pemrograman Web Lanjut', sks: 3, semester: 4, prodi: 'Teknik Informatika', dosen: 'Dr. Hendra Wijaya, M.Kom' },
+    { id: 2, kode: 'IF402', nama: 'Basis Data Terdistribusi', sks: 3, semester: 4, prodi: 'Teknik Informatika', dosen: 'Siti Rahmawati, M.T' },
+    { id: 3, kode: 'SI201', nama: 'Analisis Proses Bisnis', sks: 3, semester: 2, prodi: 'Sistem Informasi', dosen: 'Budi Santoso, M.Cs' }
+  ],
+  schedules: [
+    { id: 1, hari: 'Senin', jam: '08:00 - 10:30', matkul: 'Pemrograman Web Lanjut', dosen: 'Dr. Hendra Wijaya, M.Kom', kelas: 'TI-4A', ruangan: 'Lab Komputer 1' },
+    { id: 2, hari: 'Selasa', jam: '10:30 - 13:00', matkul: 'Basis Data Terdistribusi', dosen: 'Siti Rahmawati, M.T', kelas: 'TI-4A', ruangan: 'Ruang B-204' },
+    { id: 3, hari: 'Rabu', jam: '13:00 - 15:30', matkul: 'Pemrograman Web Lanjut', dosen: 'Dr. Hendra Wijaya, M.Kom', kelas: 'TI-4B', ruangan: 'Lab Komputer 2' },
+    { id: 4, hari: 'Kamis', jam: '08:00 - 10:30', matkul: 'Analisis Proses Bisnis', dosen: 'Budi Santoso, M.Cs', kelas: 'SI-2A', ruangan: 'Ruang A-102' }
+  ],
+  attendance: [
+    { id: 1, tanggal: '2026-12-01', matkul: 'Pemrograman Web Lanjut', kelas: 'TI-4A', jadwal: 'Senin, 08:00 - 10:30', nim: '2301001', nama: 'Andi Pratama', status: 'Hadir', by: 'Dr. Hendra Wijaya, M.Kom' },
+    { id: 2, tanggal: '2026-12-01', matkul: 'Pemrograman Web Lanjut', kelas: 'TI-4A', jadwal: 'Senin, 08:00 - 10:30', nim: '2301002', nama: 'Budi Setiawan', status: 'Izin', by: 'Dr. Hendra Wijaya, M.Kom' },
+    { id: 3, tanggal: '2026-12-01', matkul: 'Pemrograman Web Lanjut', kelas: 'TI-4A', jadwal: 'Senin, 08:00 - 10:30', nim: '2301003', nama: 'Citra Lestari', status: 'Sakit', by: 'Dr. Hendra Wijaya, M.Kom' },
+    { id: 4, tanggal: '2026-12-01', matkul: 'Pemrograman Web Lanjut', kelas: 'TI-4A', jadwal: 'Senin, 08:00 - 10:30', nim: '2301004', nama: 'Dinda Permata', status: 'Alpha', by: 'Dr. Hendra Wijaya, M.Kom' },
+    { id: 5, tanggal: '2026-12-07', matkul: 'Basis Data Terdistribusi', kelas: 'TI-4A', jadwal: 'Selasa, 10:30 - 13:00', nim: '2301001', nama: 'Andi Pratama', status: 'Hadir', by: 'Siti Rahmawati, M.T' },
+    { id: 6, tanggal: '2026-12-07', matkul: 'Basis Data Terdistribusi', kelas: 'TI-4A', jadwal: 'Selasa, 10:30 - 13:00', nim: '2301002', nama: 'Budi Setiawan', status: 'Hadir', by: 'Siti Rahmawati, M.T' },
+    { id: 7, tanggal: '2026-12-07', matkul: 'Basis Data Terdistribusi', kelas: 'TI-4A', jadwal: 'Selasa, 10:30 - 13:00', nim: '2301003', nama: 'Citra Lestari', status: 'Hadir', by: 'Siti Rahmawati, M.T' },
+    { id: 8, tanggal: '2026-12-07', matkul: 'Basis Data Terdistribusi', kelas: 'TI-4A', jadwal: 'Selasa, 10:30 - 13:00', nim: '2301004', nama: 'Dinda Permata', status: 'Hadir', by: 'Siti Rahmawati, M.T' }
+  ],
+  leaves: [
+    { id: 1, tanggal: '2026-12-05', nim: '2301001', nama: 'Andi Pratama', kelas: 'TI-4A', jenis: 'Izin', keterangan: 'Mengikuti lomba hackathon tingkat nasional', dokumen: 'surat_tugas_lomba.pdf', status: 'Menunggu persetujuan' },
+    { id: 2, tanggal: '2026-12-01', nim: '2301003', nama: 'Citra Lestari', kelas: 'TI-4A', jenis: 'Sakit', keterangan: 'Demam tinggi, surat dokter terlampir', dokumen: 'surat_dokter_citra.jpg', status: 'Disetujui' }
+  ]
+};
+
+let db = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || structuredClone(defaultDB);
+let currentUser = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+let currentPage = 'dashboard';
+let attendanceChart = null;
+
+function saveDB() { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
+function nextId(arr) { return arr.length ? Math.max(...arr.map(x => x.id)) + 1 : 1; }
+function esc(str) { return String(str ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+function toast(msg, type = 'success') {
+  const colors = { success: 'bg-emerald-600', error: 'bg-red-600', info: 'bg-blue-600' };
+  const el = document.createElement('div');
+  el.className = `${colors[type] || colors.info} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 fade-in`;
+  el.innerHTML = `<i class="fa-solid ${type==='error'?'fa-circle-xmark':'fa-circle-check'}"></i><span>${esc(msg)}</span>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function openModal(title, html) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = html;
+  const mb = document.getElementById('modal-backdrop');
+  mb.classList.remove('hidden'); mb.classList.add('flex');
+}
+function closeModal() {
+  const mb = document.getElementById('modal-backdrop');
+  mb.classList.add('hidden'); mb.classList.remove('flex');
+}
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('-translate-x-full');
+  document.getElementById('sidebar-overlay').classList.toggle('hidden');
+}
+
+// ==================== BRANDING ====================
+function applyBranding() {
+  document.getElementById('login-uni-name').textContent = db.settings.uniName;
+  document.getElementById('sidebar-uni-name').textContent = db.settings.uniName;
+  document.getElementById('page-subtitle').textContent = `Tahun Akademik ${db.settings.academicYear} - Semester ${db.settings.semester}`;
+  const logoHtml = db.settings.uniLogo
+    ? `<img src="${db.settings.uniLogo}" class="w-full h-full object-cover" />`
+    : `<i class="fa-solid fa-graduation-cap"></i>`;
+  document.getElementById('login-logo-wrap').innerHTML = logoHtml;
+  document.getElementById('sidebar-logo-wrap').innerHTML = logoHtml;
+}
+
+// ==================== AUTH ====================
+function fillDemo(u, p) {
+  document.getElementById('login-username').value = u;
+  document.getElementById('login-password').value = p;
+}
+function toggleLoginPassword() {
+  const inp = document.getElementById('login-password');
+  const ico = document.getElementById('login-eye-icon');
+  if (inp.type === 'password') { inp.type = 'text'; ico.className = 'fa-regular fa-eye-slash'; }
+  else { inp.type = 'password'; ico.className = 'fa-regular fa-eye'; }
+}
+function handleLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById('login-username').value.trim().toLowerCase();
+  const p = document.getElementById('login-password').value;
+  const found = db.users.find(x => (x.username.toLowerCase() === u || x.email.toLowerCase() === u) && x.password === p);
+  const errBox = document.getElementById('login-error');
+  if (!found) {
+    document.getElementById('login-error-text').textContent = 'Username/email atau password tidak sesuai.';
+    errBox.classList.remove('hidden'); return;
+  }
+  if (found.status !== 'Aktif') {
+    document.getElementById('login-error-text').textContent = 'Akun Anda sedang dinonaktifkan. Hubungi Admin.';
+    errBox.classList.remove('hidden'); return;
+  }
+  errBox.classList.add('hidden');
+  currentUser = found;
+  localStorage.setItem(SESSION_KEY, JSON.stringify(found));
+  initApp();
+  toast(`Selamat datang, ${found.name}!`);
+}
+function handleLogout() {
+  currentUser = null;
+  localStorage.removeItem(SESSION_KEY);
+  document.getElementById('app-view').classList.add('hidden');
+  document.getElementById('login-view').classList.remove('hidden');
+  document.getElementById('login-form').reset();
+  toast('Anda berhasil logout.', 'info');
+}
+
+// ==================== NAVIGATION & RBAC ====================
+function getMenuItems() {
+  const r = currentUser.role;
+  const items = [
+    { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-pie', roles: ['Admin','Dosen','Mahasiswa'] },
+    { id: 'students', label: 'Data Mahasiswa', icon: 'fa-user-graduate', roles: ['Admin'] },
+    { id: 'lecturers', label: 'Data Dosen', icon: 'fa-chalkboard-user', roles: ['Admin'] },
+    { id: 'classes', label: 'Data Kelas', icon: 'fa-school', roles: ['Admin'] },
+    { id: 'courses', label: 'Mata Kuliah', icon: 'fa-book-open', roles: ['Admin','Dosen'] },
+    { id: 'schedules', label: 'Jadwal Perkuliahan', icon: 'fa-calendar-days', roles: ['Admin','Dosen','Mahasiswa'] },
+    { id: 'attendance', label: 'Absensi Mahasiswa', icon: 'fa-clipboard-user', roles: ['Admin','Dosen','Mahasiswa'] },
+    { id: 'reports', label: 'Laporan & Rekap', icon: 'fa-file-chart-column', roles: ['Admin','Dosen','Mahasiswa'] },
+    { id: 'leaves', label: 'Pengajuan Izin', icon: 'fa-envelope-open-text', roles: ['Admin','Dosen','Mahasiswa'] },
+    { id: 'users', label: 'Akun Pengguna', icon: 'fa-users-gear', roles: ['Admin'] },
+    { id: 'settings', label: 'Pengaturan', icon: 'fa-gear', roles: ['Admin','Dosen','Mahasiswa'] }
+  ];
+  return items.filter(i => i.roles.includes(r));
+}
+
+function renderSidebar() {
+  const nav = document.getElementById('sidebar-nav');
+  nav.innerHTML = getMenuItems().map(m => `
+    <button onclick="navigate('${m.id}')" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-left transition ${currentPage===m.id?'active':'text-slate-300 hover:bg-slate-800 hover:text-white'}">
+      <i class="fa-solid ${m.icon} w-5 text-center"></i>
+      <span class="font-medium">${m.label}</span>
+    </button>
+  `).join('');
+}
+
+function navigate(page) {
+  currentPage = page;
+  renderSidebar();
+  const titleMap = {
+    dashboard: 'Dashboard Utama', students: 'Data Master Mahasiswa', lecturers: 'Data Master Dosen',
+    classes: 'Data Master Kelas', courses: 'Pengelolaan Mata Kuliah', schedules: 'Jadwal Perkuliahan',
+    attendance: 'Absensi Mahasiswa', reports: 'Laporan & Rekap Absensi', leaves: 'Pengajuan Izin & Sakit',
+    users: 'Pengelolaan Akun Pengguna', settings: 'Pengaturan Sistem'
+  };
+  document.getElementById('page-title').textContent = titleMap[page] || 'Dashboard';
+  if (window.innerWidth < 1024) {
+    document.getElementById('sidebar').classList.add('-translate-x-full');
+    document.getElementById('sidebar-overlay').classList.add('hidden');
+  }
+  const renderers = {
+    dashboard: renderDashboard, students: renderStudents, lecturers: renderLecturers,
+    classes: renderClasses, courses: renderCourses, schedules: renderSchedules,
+    attendance: renderAttendance, reports: renderReports, leaves: renderLeaves,
+    users: renderUsers, settings: renderSettings
+  };
+  (renderers[page] || renderDashboard)();
+}
+
+function initApp() {
+  applyBranding();
+  if (!currentUser) {
+    document.getElementById('login-view').classList.remove('hidden');
+    document.getElementById('app-view').classList.add('hidden');
+    return;
+  }
+  document.getElementById('login-view').classList.add('hidden');
+  document.getElementById('app-view').classList.remove('hidden');
+  document.getElementById('user-name-display').textContent = currentUser.name;
+  document.getElementById('user-email-display').textContent = currentUser.email;
+  document.getElementById('user-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+  const rb = document.getElementById('role-badge');
+  rb.textContent = currentUser.role;
+  rb.className = 'px-2.5 py-1 rounded-full text-xs font-semibold ' + (
+    currentUser.role === 'Admin' ? 'bg-blue-100 text-blue-700' :
+    currentUser.role === 'Dosen' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+  );
+  navigate('dashboard');
+}
+
+// ==================== CSV IMPORT / EXPORT HELPER ====================
+function exportCSV(filename, headers, rows) {
+  const csv = [headers.join(','), ...rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(','))].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  toast(`File ${filename} berhasil diunduh.`);
+}
+
+function statusBadge(s) {
+  const map = {
+    'Hadir': 'bg-emerald-100 text-emerald-700', 'Izin': 'bg-blue-100 text-blue-700',
+    'Sakit': 'bg-amber-100 text-amber-700', 'Alpha': 'bg-red-100 text-red-700',
+    'Aktif': 'bg-emerald-100 text-emerald-700', 'Tidak aktif': 'bg-slate-200 text-slate-600',
+    'Disetujui': 'bg-emerald-100 text-emerald-700', 'Ditolak': 'bg-red-100 text-red-700',
+    'Menunggu persetujuan': 'bg-amber-100 text-amber-700'
+  };
+  return `<span class="px-2.5 py-1 rounded-full text-xs font-semibold ${map[s] || 'bg-slate-100 text-slate-700'}">${esc(s)}</span>`;
+}
+
+// ==================== 1. DASHBOARD ====================
+function renderDashboard() {
+  const att = currentUser.role === 'Mahasiswa'
+    ? db.attendance.filter(a => a.nim === currentUser.refNim)
+    : db.attendance;
+  const countStatus = st => att.filter(a => a.status === st).length;
+  const kpis = [
+    { label: 'Total Mahasiswa', val: db.students.length, icon: 'fa-user-graduate', color: 'bg-blue-50 text-blue-600' },
+    { label: 'Total Dosen', val: db.lecturers.length, icon: 'fa-chalkboard-user', color: 'bg-indigo-50 text-indigo-600' },
+    { label: 'Total Mata Kuliah', val: db.courses.length, icon: 'fa-book-open', color: 'bg-purple-50 text-purple-600' },
+    { label: 'Total Kelas', val: db.classes.length, icon: 'fa-school', color: 'bg-cyan-50 text-cyan-600' },
+    { label: 'Mahasiswa Hadir', val: countStatus('Hadir'), icon: 'fa-circle-check', color: 'bg-emerald-50 text-emerald-600' },
+    { label: 'Mahasiswa Izin', val: countStatus('Izin'), icon: 'fa-envelope-open', color: 'bg-sky-50 text-sky-600' },
+    { label: 'Mahasiswa Sakit', val: countStatus('Sakit'), icon: 'fa-notes-medical', color: 'bg-amber-50 text-amber-600' },
+    { label: 'Mahasiswa Alpha', val: countStatus('Alpha'), icon: 'fa-circle-xmark', color: 'bg-red-50 text-red-600' }
+  ];
+
+  const recent = [...att].reverse().slice(0, 6);
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-6 fade-in">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        ${kpis.map(k => `
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+            <div>
+              <div class="text-xs font-medium text-slate-500">${k.label}</div>
+              <div class="text-2xl font-bold text-slate-800 mt-1">${k.val}</div>
+            </div>
+            <div class="w-11 h-11 rounded-xl ${k.color} flex items-center justify-center text-lg">
+              <i class="fa-solid ${k.icon}"></i>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
+          <h3 class="font-bold text-slate-800 mb-4">Grafik Statistik Kehadiran</h3>
+          <div class="h-64"><canvas id="att-chart"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
+          <h3 class="font-bold text-slate-800 mb-4">Aktivitas Absensi Terbaru</h3>
+          <div class="space-y-3">
+            ${recent.length ? recent.map(r => `
+              <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="min-w-0 pr-2">
+                  <div class="text-sm font-semibold text-slate-800 truncate">${esc(r.nama)} <span class="text-xs font-normal text-slate-500">(${esc(r.nim)})</span></div>
+                  <div class="text-xs text-slate-500 truncate">${esc(r.matkul)} • ${esc(r.tanggal)}</div>
+                </div>
+                ${statusBadge(r.status)}
+              </div>
+            `).join('') : '<p class="text-sm text-slate-400">Belum ada aktivitas absensi.</p>'}
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  if (attendanceChart) attendanceChart.destroy();
+  attendanceChart = new Chart(document.getElementById('att-chart'), {
+    type: 'bar',
+    data: {
+      labels: ['Hadir', 'Izin', 'Sakit', 'Alpha'],
+      datasets: [{
+        label: 'Jumlah Kehadiran',
+        data: [countStatus('Hadir'), countStatus('Izin'), countStatus('Sakit'), countStatus('Alpha')],
+        backgroundColor: ['#10b981', '#0ea5e9', '#f59e0b', '#ef4444'],
+        borderRadius: 10
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+}
+
+// ==================== 2. DATA MAHASISWA ====================
+function renderStudents(q = '') {
+  const list = db.students.filter(s =>
+    (s.nim + s.nama + s.prodi + s.kelas + s.fakultas).toLowerCase().includes(q.toLowerCase())
+  );
+  document.getElementById('main-content').innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4 fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="relative w-full sm:w-72">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input value="${esc(q)}" oninput="renderStudents(this.value)" placeholder="Cari NIM, nama, prodi, kelas..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <label class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium cursor-pointer">
+            <i class="fa-solid fa-file-import mr-1.5 text-emerald-600"></i>Import CSV/Excel
+            <input type="file" accept=".csv" class="hidden" onchange="importStudentsCSV(event)" />
+          </label>
+          <button onclick="exportCSV('data_mahasiswa.csv',['NIM','Nama','Fakultas','Prodi','Kelas','Semester','Status'],db.students.map(s=>[s.nim,s.nama,s.fakultas,s.prodi,s.kelas,s.semester,s.status]))"
+            class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium">
+            <i class="fa-solid fa-file-excel mr-1.5 text-emerald-600"></i>Export Excel
+          </button>
+          <button onclick="openStudentForm()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
+            <i class="fa-solid fa-plus mr-1.5"></i>Tambah Mahasiswa
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3 rounded-l-xl">NIM</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Fakultas</th>
+              <th class="px-4 py-3">Prodi</th><th class="px-4 py-3">Kelas</th><th class="px-4 py-3">Semester</th>
+              <th class="px-4 py-3">Status</th><th class="px-4 py-3 rounded-r-xl text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${list.map(s => `
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-mono font-semibold">${esc(s.nim)}</td>
+                <td class="px-4 py-3 font-medium">${esc(s.nama)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(s.fakultas)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(s.prodi)}</td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-xs font-semibold">${esc(s.kelas)}</span></td>
+                <td class="px-4 py-3">${esc(s.semester)}</td>
+                <td class="px-4 py-3">${statusBadge(s.status)}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                  <button onclick="viewDetail('Detail Mahasiswa', ${JSON.stringify(s).replace(/"/g,'&quot;')})" class="p-1.5 text-slate-500 hover:text-blue-600"><i class="fa-regular fa-eye"></i></button>
+                  <button onclick="openStudentForm(${s.id})" class="p-1.5 text-slate-500 hover:text-amber-600"><i class="fa-regular fa-pen-to-square"></i></button>
+                  <button onclick="deleteItem('students',${s.id},renderStudents)" class="p-1.5 text-slate-500 hover:text-red-600"><i class="fa-regular fa-trash-can"></i></button>
+                </td>
+              </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Data tidak ditemukan.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function openStudentForm(id = null) {
+  const s = id ? db.students.find(x => x.id === id) : { nim:'', nama:'', fakultas:'Fakultas Ilmu Komputer', prodi:'Teknik Informatika', kelas: db.classes[0]?.kode || 'TI-4A', semester: 4, status:'Aktif' };
+  openModal(id ? 'Edit Mahasiswa' : 'Tambah Mahasiswa', `
+    <form onsubmit="saveStudent(event, ${id || 'null'})" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div><label class="text-xs font-semibold text-slate-600">NIM</label><input name="nim" required value="${esc(s.nim)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Nama Lengkap</label><input name="nama" required value="${esc(s.nama)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Fakultas</label><input name="fakultas" required value="${esc(s.fakultas)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Program Studi</label><input name="prodi" required value="${esc(s.prodi)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Kelas</label>
+          <select name="kelas" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            ${db.classes.map(c => `<option ${c.kode===s.kelas?'selected':''}>${esc(c.kode)}</option>`).join('')}
+          </select>
+        </div>
+        <div><label class="text-xs font-semibold text-slate-600">Semester</label><input name="semester" type="number" min="1" max="14" required value="${esc(s.semester)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div class="sm:col-span-2"><label class="text-xs font-semibold text-slate-600">Status</label>
+          <select name="status" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option ${s.status==='Aktif'?'selected':''}>Aktif</option>
+            <option ${s.status==='Tidak aktif'?'selected':''}>Tidak aktif</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm">Batal</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Simpan</button>
+      </div>
+    </form>`);
+}
+function saveStudent(e, id) {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target));
+  fd.semester = Number(fd.semester);
+  if (id) Object.assign(db.students.find(x => x.id === id), fd);
+  else db.students.push({ id: nextId(db.students), ...fd });
+  saveDB(); closeModal(); renderStudents(); toast('Data mahasiswa disimpan.');
+}
+function importStudentsCSV(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const lines = ev.target.result.split(/\r?\n/).filter(Boolean).slice(1);
+    let added = 0;
+    lines.forEach(line => {
+      const cols = line.split(',').map(c => c.replace(/^"|"$/g,'').trim());
+      if (cols.length >= 2 && cols[0]) {
+        db.students.push({ id: nextId(db.students), nim: cols[0], nama: cols[1], fakultas: cols[2]||'FIK', prodi: cols[3]||'TI', kelas: cols[4]||'TI-4A', semester: Number(cols[5])||1, status: cols[6]||'Aktif' });
+        added++;
+      }
+    });
+    saveDB(); renderStudents(); toast(`${added} data mahasiswa berhasil diimpor.`);
+  };
+  reader.readAsText(file);
+}
+
+// ==================== 3. DATA DOSEN ====================
+function renderLecturers(q = '') {
+  const list = db.lecturers.filter(d => (d.nidn+d.nama+d.prodi+d.email).toLowerCase().includes(q.toLowerCase()));
+  document.getElementById('main-content').innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4 fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <input value="${esc(q)}" oninput="renderLecturers(this.value)" placeholder="Cari NIDN, nama dosen, prodi..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" />
+        <div class="flex gap-2">
+          <button onclick="exportCSV('data_dosen.csv',['NIDN','Nama','Fakultas','Prodi','Email','Status'],db.lecturers.map(d=>[d.nidn,d.nama,d.fakultas,d.prodi,d.email,d.status]))"
+            class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium"><i class="fa-solid fa-file-excel mr-1.5 text-emerald-600"></i>Export Excel</button>
+          <button onclick="openLecturerForm()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Dosen</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr><th class="px-4 py-3">NIDN</th><th class="px-4 py-3">Nama Dosen</th><th class="px-4 py-3">Fakultas</th><th class="px-4 py-3">Prodi</th><th class="px-4 py-3">Email</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${list.map(d => `
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-mono font-semibold">${esc(d.nidn)}</td>
+                <td class="px-4 py-3 font-medium">${esc(d.nama)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(d.fakultas)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(d.prodi)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(d.email)}</td>
+                <td class="px-4 py-3">${statusBadge(d.status)}</td>
+                <td class="px-4 py-3 text-right space-x-1">
+                  <button onclick="viewDetail('Detail Dosen', ${JSON.stringify(d).replace(/"/g,'&quot;')})" class="p-1.5 text-slate-500 hover:text-blue-600"><i class="fa-regular fa-eye"></i></button>
+                  <button onclick="openLecturerForm(${d.id})" class="p-1.5 text-slate-500 hover:text-amber-600"><i class="fa-regular fa-pen-to-square"></i></button>
+                  <button onclick="deleteItem('lecturers',${d.id},renderLecturers)" class="p-1.5 text-slate-500 hover:text-red-600"><i class="fa-regular fa-trash-can"></i></button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function openLecturerForm(id = null) {
+  const d = id ? db.lecturers.find(x => x.id === id) : { nidn:'', nama:'', fakultas:'Fakultas Ilmu Komputer', prodi:'Teknik Informatika', email:'', status:'Aktif' };
+  openModal(id ? 'Edit Dosen' : 'Tambah Dosen', `
+    <form onsubmit="saveLecturer(event, ${id||'null'})" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div><label class="text-xs font-semibold text-slate-600">NIDN</label><input name="nidn" required value="${esc(d.nidn)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Nama Lengkap</label><input name="nama" required value="${esc(d.nama)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Fakultas</label><input name="fakultas" required value="${esc(d.fakultas)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Program Studi</label><input name="prodi" required value="${esc(d.prodi)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Email</label><input name="email" type="email" required value="${esc(d.email)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Status</label>
+          <select name="status" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"><option ${d.status==='Aktif'?'selected':''}>Aktif</option><option ${d.status==='Tidak aktif'?'selected':''}>Tidak aktif</option></select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Batal</button><button class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Simpan</button></div>
+    </form>`);
+}
+function saveLecturer(e, id) {
+  e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
+  if (id) Object.assign(db.lecturers.find(x => x.id === id), fd); else db.lecturers.push({ id: nextId(db.lecturers), ...fd });
+  saveDB(); closeModal(); renderLecturers(); toast('Data dosen disimpan.');
+}
+
+// ==================== 4. DATA KELAS ====================
+function renderClasses(q = '') {
+  const list = db.classes.filter(c => (c.kode+c.nama+c.prodi+c.wali).toLowerCase().includes(q.toLowerCase()));
+  document.getElementById('main-content').innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4 fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <input value="${esc(q)}" oninput="renderClasses(this.value)" placeholder="Cari kode kelas, prodi, wali..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" />
+        <div class="flex gap-2">
+          <button onclick="exportCSV('data_kelas.csv',['Kode','Nama Kelas','Prodi','Semester','Dosen Wali','Kapasitas'],db.classes.map(c=>[c.kode,c.nama,c.prodi,c.semester,c.wali,c.kapasitas]))"
+            class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium"><i class="fa-solid fa-file-excel mr-1.5 text-emerald-600"></i>Export Excel</button>
+          <button onclick="openClassForm()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Kelas</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Kelas</th><th class="px-4 py-3">Prodi</th><th class="px-4 py-3">Semester</th><th class="px-4 py-3">Dosen Wali</th><th class="px-4 py-3">Kapasitas</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${list.map(c => `
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-mono font-semibold">${esc(c.kode)}</td>
+                <td class="px-4 py-3 font-medium">${esc(c.nama)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(c.prodi)}</td>
+                <td class="px-4 py-3">${esc(c.semester)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(c.wali)}</td>
+                <td class="px-4 py-3">${esc(c.kapasitas)} Mhs</td>
+                <td class="px-4 py-3 text-right space-x-1">
+                  <button onclick="viewDetail('Detail Kelas', ${JSON.stringify(c).replace(/"/g,'&quot;')})" class="p-1.5 text-slate-500 hover:text-blue-600"><i class="fa-regular fa-eye"></i></button>
+                  <button onclick="openClassForm(${c.id})" class="p-1.5 text-slate-500 hover:text-amber-600"><i class="fa-regular fa-pen-to-square"></i></button>
+                  <button onclick="deleteItem('classes',${c.id},renderClasses)" class="p-1.5 text-slate-500 hover:text-red-600"><i class="fa-regular fa-trash-can"></i></button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function openClassForm(id = null) {
+  const c = id ? db.classes.find(x => x.id === id) : { kode:'', nama:'', prodi:'Teknik Informatika', semester: 4, wali: db.lecturers[0]?.nama||'', kapasitas: 40 };
+  openModal(id ? 'Edit Kelas' : 'Tambah Kelas', `
+    <form onsubmit="saveClass(event, ${id||'null'})" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div><label class="text-xs font-semibold text-slate-600">Kode Kelas</label><input name="kode" required value="${esc(c.kode)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Nama Kelas</label><input name="nama" required value="${esc(c.nama)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Program Studi</label><input name="prodi" required value="${esc(c.prodi)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Semester</label><input name="semester" type="number" required value="${esc(c.semester)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Dosen Wali</label>
+          <select name="wali" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${db.lecturers.map(d=>`<option ${d.nama===c.wali?'selected':''}>${esc(d.nama)}</option>`).join('')}</select>
+        </div>
+        <div><label class="text-xs font-semibold text-slate-600">Kapasitas</label><input name="kapasitas" type="number" required value="${esc(c.kapasitas)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+      </div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Batal</button><button class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Simpan</button></div>
+    </form>`);
+}
+function saveClass(e, id) {
+  e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
+  fd.semester = Number(fd.semester); fd.kapasitas = Number(fd.kapasitas);
+  if (id) Object.assign(db.classes.find(x => x.id === id), fd); else db.classes.push({ id: nextId(db.classes), ...fd });
+  saveDB(); closeModal(); renderClasses(); toast('Data kelas disimpan.');
+}
+
+// ==================== 5. MATA KULIAH ====================
+function renderCourses(q = '') {
+  const list = db.courses.filter(c => (c.kode+c.nama+c.prodi+c.dosen).toLowerCase().includes(q.toLowerCase()));
+  const canEdit = currentUser.role === 'Admin';
+  document.getElementById('main-content').innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4 fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <input value="${esc(q)}" oninput="renderCourses(this.value)" placeholder="Cari kode, nama mata kuliah, dosen..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-blue-500" />
+        ${canEdit ? `<button onclick="openCourseForm()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Mata Kuliah</button>` : ''}
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr><th class="px-4 py-3">Kode</th><th class="px-4 py-3">Nama Mata Kuliah</th><th class="px-4 py-3">SKS</th><th class="px-4 py-3">Semester</th><th class="px-4 py-3">Program Studi</th><th class="px-4 py-3">Dosen Pengampu</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${list.map(c => `
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-mono font-semibold">${esc(c.kode)}</td>
+                <td class="px-4 py-3 font-medium">${esc(c.nama)}</td>
+                <td class="px-4 py-3">${esc(c.sks)} SKS</td>
+                <td class="px-4 py-3">Semester ${esc(c.semester)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(c.prodi)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(c.dosen)}</td>
+                <td class="px-4 py-3 text-right space-x-1">
+                  <button onclick="viewDetail('Detail Mata Kuliah', ${JSON.stringify(c).replace(/"/g,'&quot;')})" class="p-1.5 text-slate-500 hover:text-blue-600"><i class="fa-regular fa-eye"></i></button>
+                  ${canEdit ? `<button onclick="openCourseForm(${c.id})" class="p-1.5 text-slate-500 hover:text-amber-600"><i class="fa-regular fa-pen-to-square"></i></button>
+                  <button onclick="deleteItem('courses',${c.id},renderCourses)" class="p-1.5 text-slate-500 hover:text-red-600"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function openCourseForm(id = null) {
+  const c = id ? db.courses.find(x => x.id === id) : { kode:'', nama:'', sks:3, semester:4, prodi:'Teknik Informatika', dosen: db.lecturers[0]?.nama||'' };
+  openModal(id ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah', `
+    <form onsubmit="saveCourse(event, ${id||'null'})" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div><label class="text-xs font-semibold text-slate-600">Kode Mata Kuliah</label><input name="kode" required value="${esc(c.kode)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Nama Mata Kuliah</label><input name="nama" required value="${esc(c.nama)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">SKS</label><input name="sks" type="number" min="1" max="6" required value="${esc(c.sks)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Semester</label><input name="semester" type="number" min="1" max="8" required value="${esc(c.semester)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Program Studi</label><input name="prodi" required value="${esc(c.prodi)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Dosen Pengampu</label>
+          <select name="dosen" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${db.lecturers.map(d=>`<option ${d.nama===c.dosen?'selected':''}>${esc(d.nama)}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Batal</button><button class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Simpan</button></div>
+    </form>`);
+}
+function saveCourse(e, id) {
+  e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
+  fd.sks = Number(fd.sks); fd.semester = Number(fd.semester);
+  if (id) Object.assign(db.courses.find(x => x.id === id), fd); else db.courses.push({ id: nextId(db.courses), ...fd });
+  saveDB(); closeModal(); renderCourses(); toast('Mata kuliah disimpan.');
+}
+
+// ==================== 6. JADWAL PERKULIAHAN ====================
+let schedFilter = { hari: '', dosen: '', kelas: '' };
+function renderSchedules() {
+  const list = db.schedules.filter(s =>
+    (!schedFilter.hari || s.hari === schedFilter.hari) &&
+    (!schedFilter.dosen || s.dosen === schedFilter.dosen) &&
+    (!schedFilter.kelas || s.kelas === schedFilter.kelas)
+  );
+  const canEdit = currentUser.role === 'Admin';
+  const days = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  document.getElementById('main-content').innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4 fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <select onchange="schedFilter.hari=this.value;renderSchedules()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option value="">Semua Hari</option>${days.map(d=>`<option ${schedFilter.hari===d?'selected':''}>${d}</option>`).join('')}
+          </select>
+          <select onchange="schedFilter.dosen=this.value;renderSchedules()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option value="">Semua Dosen</option>${db.lecturers.map(d=>`<option ${schedFilter.dosen===d.nama?'selected':''}>${esc(d.nama)}</option>`).join('')}
+          </select>
+          <select onchange="schedFilter.kelas=this.value;renderSchedules()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option value="">Semua Kelas</option>${db.classes.map(c=>`<option ${schedFilter.kelas===c.kode?'selected':''}>${esc(c.kode)}</option>`).join('')}
+          </select>
+        </div>
+        ${canEdit ? `<button onclick="openScheduleForm()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Jadwal</button>` : ''}
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr><th class="px-4 py-3">Hari</th><th class="px-4 py-3">Jam</th><th class="px-4 py-3">Mata Kuliah</th><th class="px-4 py-3">Dosen</th><th class="px-4 py-3">Kelas</th><th class="px-4 py-3">Ruangan</th>${canEdit?'<th class="px-4 py-3 text-right">Aksi</th>':''}</tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${list.map(s => `
+              <tr class="hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-semibold text-blue-700">${esc(s.hari)}</td>
+                <td class="px-4 py-3 font-mono text-xs">${esc(s.jam)}</td>
+                <td class="px-4 py-3 font-medium">${esc(s.matkul)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(s.dosen)}</td>
+                <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-xs font-semibold">${esc(s.kelas)}</span></td>
+                <td class="px-4 py-3 text-slate-600">${esc(s.ruangan)}</td>
+                ${canEdit ? `<td class="px-4 py-3 text-right space-x-1">
+                  <button onclick="openScheduleForm(${s.id})" class="p-1.5 text-slate-500 hover:text-amber-600"><i class="fa-regular fa-pen-to-square"></i></button>
+                  <button onclick="deleteItem('schedules',${s.id},renderSchedules)" class="p-1.5 text-slate-500 hover:text-red-600"><i class="fa-regular fa-trash-can"></i></button>
+                </td>` : ''}
+              </tr>`).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Tidak ada jadwal.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function openScheduleForm(id = null) {
+  const s = id ? db.schedules.find(x => x.id === id) : { hari:'Senin', jam:'08:00 - 10:30', matkul: db.courses[0]?.nama||'', dosen: db.lecturers[0]?.nama||'', kelas: db.classes[0]?.kode||'', ruangan:'Ruang A-101' };
+  const days = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  openModal(id ? 'Edit Jadwal' : 'Tambah Jadwal', `
+    <form onsubmit="saveSchedule(event, ${id||'null'})" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div><label class="text-xs font-semibold text-slate-600">Hari</label><select name="hari" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm">${days.map(d=>`<option ${d===s.hari?'selected':''}>${d}</option>`).join('')}</select></div>
+        <div><label class="text-xs font-semibold text-slate-600">Jam (Mulai - Selesai)</label><input name="jam" required value="${esc(s.jam)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Mata Kuliah</label><select name="matkul" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm">${db.courses.map(c=>`<option ${c.nama===s.matkul?'selected':''}>${esc(c.nama)}</option>`).join('')}</select></div>
+        <div><label class="text-xs font-semibold text-slate-600">Dosen</label><select name="dosen" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm">${db.lecturers.map(d=>`<option ${d.nama===s.dosen?'selected':''}>${esc(d.nama)}</option>`).join('')}</select></div>
+        <div><label class="text-xs font-semibold text-slate-600">Kelas</label><select name="kelas" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm">${db.classes.map(c=>`<option ${c.kode===s.kelas?'selected':''}>${esc(c.kode)}</option>`).join('')}</select></div>
+        <div><label class="text-xs font-semibold text-slate-600">Ruangan</label><input name="ruangan" required value="${esc(s.ruangan)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+      </div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Batal</button><button class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Simpan</button></div>
+    </form>`);
+}
+function saveSchedule(e, id) {
+  e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
+  if (id) Object.assign(db.schedules.find(x => x.id === id), fd); else db.schedules.push({ id: nextId(db.schedules), ...fd });
+  saveDB(); closeModal(); renderSchedules(); toast('Jadwal perkuliahan disimpan.');
+}
+
+// ==================== 7. ABSENSI MAHASISWA ====================
+let attState = { matkul: '', kelas: '', jadwalId: '', tanggal: new Date().toISOString().slice(0,10) };
+function renderAttendance() {
+  const canInput = currentUser.role === 'Admin' || currentUser.role === 'Dosen';
+  if (!attState.matkul && db.courses[0]) attState.matkul = db.courses[0].nama;
+  if (!attState.kelas && db.classes[0]) attState.kelas = db.classes[0].kode;
+  const matchingScheds = db.schedules.filter(s => s.matkul === attState.matkul || s.kelas === attState.kelas);
+  const studentsInClass = db.students.filter(s => s.kelas === attState.kelas && s.status === 'Aktif');
+  const history = currentUser.role === 'Mahasiswa'
+    ? db.attendance.filter(a => a.nim === currentUser.refNim)
+    : db.attendance;
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-6 fade-in">
+      ${canInput ? `
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+        <h3 class="font-bold text-slate-800">Input Absensi Perkuliahan</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Tanggal</label>
+            <input type="date" value="${attState.tanggal}" onchange="attState.tanggal=this.value" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Mata Kuliah</label>
+            <select onchange="attState.matkul=this.value;renderAttendance()" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+              ${db.courses.map(c=>`<option ${c.nama===attState.matkul?'selected':''}>${esc(c.nama)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Kelas</label>
+            <select onchange="attState.kelas=this.value;renderAttendance()" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+              ${db.classes.map(c=>`<option ${c.kode===attState.kelas?'selected':''}>${esc(c.kode)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-500">Jadwal Perkuliahan</label>
+            <select id="att-jadwal-select" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+              ${(matchingScheds.length ? matchingScheds : db.schedules).map(s=>`<option value="${esc(s.hari + ', ' + s.jam)}">${esc(s.hari)} (${esc(s.jam)}) - ${esc(s.ruangan)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+
+        <form onsubmit="submitAttendance(event)" class="space-y-4">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+                <tr><th class="px-4 py-3">NIM</th><th class="px-4 py-3">Nama Mahasiswa</th><th class="px-4 py-3">Status Kehadiran</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${studentsInClass.map(s => `
+                  <tr>
+                    <td class="px-4 py-3 font-mono font-semibold">${esc(s.nim)}</td>
+                    <td class="px-4 py-3 font-medium">${esc(s.nama)}</td>
+                    <td class="px-4 py-3">
+                      <div class="flex flex-wrap gap-3">
+                        ${['Hadir','Izin','Sakit','Alpha'].map((st,i)=>`
+                          <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-medium">
+                            <input type="radio" name="st_${s.nim}" value="${st}" ${i===0?'checked':''} class="accent-blue-600" /> ${st}
+                          </label>
+                        `).join('')}
+                      </div>
+                    </td>
+                  </tr>`).join('') || '<tr><td colspan="3" class="px-4 py-5 text-center text-slate-400">Tidak ada mahasiswa aktif di kelas ini.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+          ${studentsInClass.length ? `<div class="flex justify-end"><button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-md shadow-blue-600/20"><i class="fa-solid fa-floppy-disk mr-2"></i>Simpan Absensi</button></div>` : ''}
+        </form>
+      </div>` : ''}
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+        <h3 class="font-bold text-slate-800">Riwayat Absensi</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">NIM</th><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Kelas</th><th class="px-4 py-3">Mata Kuliah</th><th class="px-4 py-3">Status</th>${canInput?'<th class="px-4 py-3 text-right">Edit</th>':''}</tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${[...history].reverse().map(a => `
+                <tr class="hover:bg-slate-50/70">
+                  <td class="px-4 py-3 font-mono text-xs">${esc(a.tanggal)}</td>
+                  <td class="px-4 py-3 font-mono font-semibold">${esc(a.nim)}</td>
+                  <td class="px-4 py-3 font-medium">${esc(a.nama)}</td>
+                  <td class="px-4 py-3">${esc(a.kelas)}</td>
+                  <td class="px-4 py-3 text-slate-600">${esc(a.matkul)}</td>
+                  <td class="px-4 py-3">${statusBadge(a.status)}</td>
+                  ${canInput ? `<td class="px-4 py-3 text-right"><button onclick="editAttendanceRow(${a.id})" class="p-1.5 text-slate-500 hover:text-amber-600"><i class="fa-regular fa-pen-to-square"></i></button></td>` : ''}
+                </tr>`).join('') || '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Belum ada riwayat absensi.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+function submitAttendance(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const jadwal = document.getElementById('att-jadwal-select')?.value || '-';
+  const students = db.students.filter(s => s.kelas === attState.kelas && s.status === 'Aktif');
+  students.forEach(s => {
+    const status = fd.get('st_' + s.nim) || 'Hadir';
+    db.attendance.push({
+      id: nextId(db.attendance), tanggal: attState.tanggal, matkul: attState.matkul,
+      kelas: attState.kelas, jadwal, nim: s.nim, nama: s.nama, status, by: currentUser.name
+    });
+  });
+  saveDB(); renderAttendance(); toast(`Absensi ${students.length} mahasiswa berhasil disimpan ke database.`);
+}
+
+function editAttendanceRow(id) {
+  const row = db.attendance.find(a => a.id === id); if (!row) return;
+  openModal('Edit Status Absensi', `
+    <form onsubmit="saveAttendanceEdit(event, ${id})" class="space-y-4">
+      <p class="text-sm text-slate-600"><strong>${esc(row.nama)}</strong> (${esc(row.nim)}) — ${esc(row.matkul)} (${esc(row.tanggal)})</p>
+      <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+        ${['Hadir','Izin','Sakit','Alpha'].map(s=>`<option ${s===row.status?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Batal</button><button class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Simpan Perubahan</button></div>
+    </form>`);
+}
+function saveAttendanceEdit(e, id) {
+  e.preventDefault();
+  db.attendance.find(a => a.id === id).status = new FormData(e.target).get('status');
+  saveDB(); closeModal(); renderAttendance(); toast('Status absensi diperbarui.');
+}
+
+// ==================== 8. LAPORAN & REKAP ====================
+let repFilter = { period: 'semester', kelas: '', matkul: '', start: '', end: '', q: '' };
+function renderReports() {
+  let rows = currentUser.role === 'Mahasiswa'
+    ? db.attendance.filter(a => a.nim === currentUser.refNim)
+    : db.attendance;
+
+  const today = new Date().toISOString().slice(0,10);
+  if (repFilter.period === 'harian') rows = rows.filter(r => r.tanggal === today);
+  if (repFilter.period === 'mingguan') {
+    const d = new Date(); d.setDate(d.getDate() - 7);
+    rows = rows.filter(r => r.tanggal >= d.toISOString().slice(0,10));
+  }
+  if (repFilter.period === 'bulanan') rows = rows.filter(r => r.tanggal.slice(0,7) === today.slice(0,7));
+  if (repFilter.kelas) rows = rows.filter(r => r.kelas === repFilter.kelas);
+  if (repFilter.matkul) rows = rows.filter(r => r.matkul === repFilter.matkul);
+  if (repFilter.start) rows = rows.filter(r => r.tanggal >= repFilter.start);
+  if (repFilter.end) rows = rows.filter(r => r.tanggal <= repFilter.end);
+  if (repFilter.q) rows = rows.filter(r => (r.nim + r.nama).toLowerCase().includes(repFilter.q.toLowerCase()));
+
+  const map = {};
+  rows.forEach(r => {
+    if (!map[r.nim]) map[r.nim] = { nim: r.nim, nama: r.nama, kelas: r.kelas, Hadir:0, Izin:0, Sakit:0, Alpha:0, total:0 };
+    map[r.nim][r.status]++; map[r.nim].total++;
+  });
+  const summary = Object.values(map).map(m => ({ ...m, pct: m.total ? Math.round((m.Hadir / m.total) * 100) : 0 }));
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-5 fade-in">
+      <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap gap-2">
+          <select onchange="repFilter.period=this.value;renderReports()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option value="semester" ${repFilter.period==='semester'?'selected':''}>Rekap Per Semester</option>
+            <option value="bulanan" ${repFilter.period==='bulanan'?'selected':''}>Rekap Bulanan</option>
+            <option value="mingguan" ${repFilter.period==='mingguan'?'selected':''}>Rekap Mingguan</option>
+            <option value="harian" ${repFilter.period==='harian'?'selected':''}>Rekap Harian</option>
+          </select>
+          <select onchange="repFilter.kelas=this.value;renderReports()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option value="">Semua Kelas</option>${db.classes.map(c=>`<option ${repFilter.kelas===c.kode?'selected':''}>${esc(c.kode)}</option>`).join('')}
+          </select>
+          <select onchange="repFilter.matkul=this.value;renderReports()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            <option value="">Semua Mata Kuliah</option>${db.courses.map(c=>`<option ${repFilter.matkul===c.nama?'selected':''}>${esc(c.nama)}</option>`).join('')}
+          </select>
+          <input type="date" value="${repFilter.start}" onchange="repFilter.start=this.value;renderReports()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" title="Dari tanggal" />
+          <input type="date" value="${repFilter.end}" onchange="repFilter.end=this.value;renderReports()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm" title="Sampai tanggal" />
+          <input value="${esc(repFilter.q)}" oninput="repFilter.q=this.value;renderReports()" placeholder="Cari NIM/Mahasiswa..." class="px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportCSV('rekap_absensi.csv',['NIM','Nama','Kelas','Hadir','Izin','Sakit','Alpha','Total','Persentase'],${JSON.stringify(summary.map(s=>[s.nim,s.nama,s.kelas,s.Hadir,s.Izin,s.Sakit,s.Alpha,s.total,s.pct+'%'])).replace(/"/g,'&quot;')})"
+            class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm font-medium"><i class="fa-solid fa-file-excel mr-1.5 text-emerald-600"></i>Export Excel</button>
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium"><i class="fa-solid fa-print mr-1.5"></i>Cetak</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr><th class="px-4 py-3">NIM</th><th class="px-4 py-3">Nama Mahasiswa</th><th class="px-4 py-3">Kelas</th><th class="px-4 py-3 text-center">Hadir</th><th class="px-4 py-3 text-center">Izin</th><th class="px-4 py-3 text-center">Sakit</th><th class="px-4 py-3 text-center">Alpha</th><th class="px-4 py-3">Persentase Kehadiran</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${summary.map(s => `
+              <tr>
+                <td class="px-4 py-3 font-mono font-semibold">${esc(s.nim)}</td>
+                <td class="px-4 py-3 font-medium">${esc(s.nama)}</td>
+                <td class="px-4 py-3">${esc(s.kelas)}</td>
+                <td class="px-4 py-3 text-center font-semibold text-emerald-600">${s.Hadir}</td>
+                <td class="px-4 py-3 text-center font-semibold text-blue-600">${s.Izin}</td>
+                <td class="px-4 py-3 text-center font-semibold text-amber-600">${s.Sakit}</td>
+                <td class="px-4 py-3 text-center font-semibold text-red-600">${s.Alpha}</td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-28 h-2 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full rounded-full ${s.pct>=75?'bg-emerald-500':s.pct>=50?'bg-amber-500':'bg-red-500'}" style="width:${s.pct}%"></div>
+                    </div>
+                    <span class="text-xs font-bold">${s.pct}%</span>
+                  </div>
+                </td>
+              </tr>`).join('') || '<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Tidak ada data rekap untuk filter ini.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ==================== 9. PENGAJUAN IZIN ====================
+function renderLeaves() {
+  const isMhs = currentUser.role === 'Mahasiswa';
+  const list = isMhs ? db.leaves.filter(l => l.nim === currentUser.refNim) : db.leaves;
+  document.getElementById('main-content').innerHTML = `
+    <div class="space-y-6 fade-in">
+      ${isMhs ? `
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
+        <h3 class="font-bold text-slate-800 mb-4">Form Pengajuan Izin / Sakit</h3>
+        <form onsubmit="submitLeave(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div><label class="text-xs font-semibold text-slate-600">Tanggal</label><input name="tanggal" type="date" required value="${new Date().toISOString().slice(0,10)}" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="text-xs font-semibold text-slate-600">Jenis Pengajuan</label><select name="jenis" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"><option>Izin</option><option>Sakit</option></select></div>
+          <div class="sm:col-span-2"><label class="text-xs font-semibold text-slate-600">Keterangan / Alasan</label><textarea name="keterangan" required rows="2" placeholder="Tuliskan alasan izin atau sakit..." class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea></div>
+          <div class="sm:col-span-2"><label class="text-xs font-semibold text-slate-600">Upload Surat Keterangan / Dokumen Pendukung</label><input name="dokumen" type="file" class="mt-1 w-full text-sm text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-50 file:text-blue-700 file:font-semibold" /></div>
+          <div class="sm:col-span-2 flex justify-end"><button class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Kirim Pengajuan</button></div>
+        </form>
+      </div>` : ''}
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+        <h3 class="font-bold text-slate-800">Riwayat & Verifikasi Pengajuan Izin</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Mahasiswa</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Keterangan</th><th class="px-4 py-3">Dokumen</th><th class="px-4 py-3">Status</th>${!isMhs?'<th class="px-4 py-3 text-right">Verifikasi</th>':''}</tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${[...list].reverse().map(l => `
+                <tr>
+                  <td class="px-4 py-3 font-mono text-xs">${esc(l.tanggal)}</td>
+                  <td class="px-4 py-3"><div class="font-medium">${esc(l.nama)}</div><div class="text-xs text-slate-500">${esc(l.nim)} • ${esc(l.kelas)}</div></td>
+                  <td class="px-4 py-3">${statusBadge(l.jenis)}</td>
+                  <td class="px-4 py-3 text-slate-600 max-w-xs">${esc(l.keterangan)}</td>
+                  <td class="px-4 py-3 text-xs text-blue-600 font-medium"><i class="fa-solid fa-paperclip mr-1"></i>${esc(l.dokumen || '-')}</td>
+                  <td class="px-4 py-3">${statusBadge(l.status)}</td>
+                  ${!isMhs ? `<td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                    ${l.status === 'Menunggu persetujuan' ? `
+                      <button onclick="updateLeaveStatus(${l.id},'Disetujui')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Setujui</button>
+                      <button onclick="updateLeaveStatus(${l.id},'Ditolak')" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">Tolak</button>
+                    ` : '<span class="text-xs text-slate-400">Selesai</span>'}
+                  </td>` : ''}
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+function submitLeave(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const mhs = db.students.find(s => s.nim === currentUser.refNim) || { nim: currentUser.refNim || '2301001', nama: currentUser.name, kelas: 'TI-4A' };
+  const file = fd.get('dokumen');
+  db.leaves.push({
+    id: nextId(db.leaves), tanggal: fd.get('tanggal'), nim: mhs.nim, nama: mhs.nama, kelas: mhs.kelas,
+    jenis: fd.get('jenis'), keterangan: fd.get('keterangan'), dokumen: file && file.name ? file.name : 'tidak_ada_lampiran',
+    status: 'Menunggu persetujuan'
+  });
+  saveDB(); renderLeaves(); toast('Pengajuan izin berhasil dikirim.');
+}
+function updateLeaveStatus(id, status) {
+  db.leaves.find(l => l.id === id).status = status;
+  saveDB(); renderLeaves(); toast(`Pengajuan ${status.toLowerCase()}.`);
+}
+
+// ==================== 10. AKUN PENGGUNA ====================
+function renderUsers() {
+  document.getElementById('main-content').innerHTML = `
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-800">Daftar Akun Pengguna</h3>
+        <button onclick="openUserForm()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Akun</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr><th class="px-4 py-3">Nama</th><th class="px-4 py-3">Username</th><th class="px-4 py-3">Email</th><th class="px-4 py-3">Hak Akses</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${db.users.map(u => `
+              <tr>
+                <td class="px-4 py-3 font-medium">${esc(u.name)}</td>
+                <td class="px-4 py-3 font-mono text-xs">${esc(u.username)}</td>
+                <td class="px-4 py-3 text-slate-600">${esc(u.email)}</td>
+                <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100">${esc(u.role)}</span></td>
+                <td class="px-4 py-3">${statusBadge(u.status)}</td>
+                <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                  <button onclick="toggleUserStatus(${u.id})" title="Aktif/Nonaktifkan" class="p-1.5 text-slate-500 hover:text-blue-600"><i class="fa-solid fa-power-off"></i></button>
+                  <button onclick="resetUserPassword(${u.id})" title="Reset Password" class="p-1.5 text-slate-500 hover:text-emerald-600"><i class="fa-solid fa-key"></i></button>
+                  <button onclick="openUserForm(${u.id})" title="Edit" class="p-1.5 text-slate-500 hover:text-amber-600"><i class="fa-regular fa-pen-to-square"></i></button>
+                  ${u.id !== currentUser.id ? `<button onclick="deleteItem('users',${u.id},renderUsers)" title="Hapus" class="p-1.5 text-slate-500 hover:text-red-600"><i class="fa-regular fa-trash-can"></i></button>` : ''}
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function openUserForm(id = null) {
+  const u = id ? db.users.find(x => x.id === id) : { name:'', username:'', email:'', password:'password123', role:'Mahasiswa', status:'Aktif' };
+  openModal(id ? 'Edit Akun Pengguna' : 'Tambah Akun Pengguna', `
+    <form onsubmit="saveUser(event, ${id||'null'})" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div><label class="text-xs font-semibold text-slate-600">Nama Lengkap</label><input name="name" required value="${esc(u.name)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Username</label><input name="username" required value="${esc(u.username)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Email</label><input name="email" type="email" required value="${esc(u.email)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Password</label><input name="password" required value="${esc(u.password)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+        <div><label class="text-xs font-semibold text-slate-600">Hak Akses</label>
+          <select name="role" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm">
+            ${['Admin','Dosen','Mahasiswa'].map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+        <div><label class="text-xs font-semibold text-slate-600">Status</label>
+          <select name="status" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm"><option ${u.status==='Aktif'?'selected':''}>Aktif</option><option ${u.status==='Tidak aktif'?'selected':''}>Tidak aktif</option></select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border text-sm">Batal</button><button class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold">Simpan</button></div>
+    </form>`);
+}
+function saveUser(e, id) {
+  e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
+  if (id) Object.assign(db.users.find(x => x.id === id), fd); else db.users.push({ id: nextId(db.users), ...fd });
+  saveDB(); closeModal(); renderUsers(); toast('Akun pengguna disimpan.');
+}
+function toggleUserStatus(id) {
+  const u = db.users.find(x => x.id === id);
+  u.status = u.status === 'Aktif' ? 'Tidak aktif' : 'Aktif';
+  saveDB(); renderUsers(); toast(`Akun ${u.username} diubah menjadi ${u.status}.`);
+}
+function resetUserPassword(id) {
+  const u = db.users.find(x => x.id === id);
+  u.password = '123456';
+  saveDB(); toast(`Password ${u.username} direset menjadi: 123456`, 'info');
+}
+
+// ==================== 11. PENGATURAN ====================
+function renderSettings() {
+  const s = db.settings;
+  const isAdmin = currentUser.role === 'Admin';
+  document.getElementById('main-content').innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 fade-in">
+      ${isAdmin ? `
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+        <h3 class="font-bold text-slate-800">Profil Universitas & Akademik</h3>
+        <form onsubmit="saveSystemSettings(event)" class="space-y-3.5">
+          <div><label class="text-xs font-semibold text-slate-600">Nama Universitas</label><input name="uniName" required value="${esc(s.uniName)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          <div><label class="text-xs font-semibold text-slate-600">Logo Universitas (Opsional)</label><input type="file" accept="image/*" onchange="uploadUniLogo(event)" class="mt-1 w-full text-sm text-slate-500" /></div>
+          <div><label class="text-xs font-semibold text-slate-600">Alamat Universitas</label><textarea name="uniAddress" rows="2" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm">${esc(s.uniAddress)}</textarea></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-xs font-semibold text-slate-600">Email Universitas</label><input name="uniEmail" value="${esc(s.uniEmail)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="text-xs font-semibold text-slate-600">Nomor Telepon</label><input name="uniPhone" value="${esc(s.uniPhone)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="text-xs font-semibold text-slate-600">Tahun Akademik</label><input name="academicYear" value="${esc(s.academicYear)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="text-xs font-semibold text-slate-600">Semester Aktif</label>
+              <select name="semester" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm"><option ${s.semester==='Ganjil'?'selected':''}>Ganjil</option><option ${s.semester==='Genap'?'selected':''}>Genap</option></select>
+            </div>
+          </div>
+          <button class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Simpan Pengaturan Sistem</button>
+        </form>
+      </div>` : ''}
+
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6 space-y-4">
+        <h3 class="font-bold text-slate-800">Profil Akun & Ubah Password</h3>
+        <form onsubmit="saveProfileSettings(event)" class="space-y-3.5">
+          <div><label class="text-xs font-semibold text-slate-600">Nama Lengkap</label><input name="name" required value="${esc(currentUser.name)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          <div><label class="text-xs font-semibold text-slate-600">Email</label><input name="email" type="email" required value="${esc(currentUser.email)}" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          <div><label class="text-xs font-semibold text-slate-600">Password Baru (Kosongkan jika tidak diubah)</label><input name="newPassword" type="password" placeholder="••••••••" class="mt-1 w-full px-3 py-2 rounded-xl border text-sm" /></div>
+          <button class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold">Perbarui Profil</button>
+        </form>
+      </div>
+    </div>`;
+}
+function saveSystemSettings(e) {
+  e.preventDefault();
+  Object.assign(db.settings, Object.fromEntries(new FormData(e.target)));
+  saveDB(); applyBranding(); toast('Pengaturan universitas berhasil disimpan.');
+}
+function uploadUniLogo(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const r = new FileReader();
+  r.onload = ev => { db.settings.uniLogo = ev.target.result; saveDB(); applyBranding(); toast('Logo universitas diperbarui.'); };
+  r.readAsDataURL(file);
+}
+function saveProfileSettings(e) {
+  e.preventDefault();
+  const fd = Object.fromEntries(new FormData(e.target));
+  const u = db.users.find(x => x.id === currentUser.id);
+  u.name = fd.name; u.email = fd.email;
+  if (fd.newPassword) u.password = fd.newPassword;
+  currentUser = u; localStorage.setItem(SESSION_KEY, JSON.stringify(u)); saveDB();
+  document.getElementById('user-name-display').textContent = u.name;
+  document.getElementById('user-email-display').textContent = u.email;
+  toast('Profil & password berhasil diperbarui.');
+}
+
+// ==================== COMMON UTILS ====================
+function viewDetail(title, obj) {
+  openModal(title, `<div class="divide-y divide-slate-100 text-sm">${Object.entries(obj).filter(([k])=>k!=='id').map(([k,v])=>`
+    <div class="py-2.5 flex justify-between gap-4"><span class="text-slate-500 capitalize">${esc(k)}</span><span class="font-semibold text-slate-800 text-right">${esc(v)}</span></div>
+  `).join('')}</div>`);
+}
+function deleteItem(collection, id, rerender) {
+  if (!confirm('Apakah Anda yakin ingin menghapus data ini?')) return;
+  db[collection] = db[collection].filter(x => x.id !== id);
+  saveDB(); rerender(); toast('Data berhasil dihapus.', 'info');
+}
+
+// INIT
+initApp();
+</script>
+</body>
+</html>
